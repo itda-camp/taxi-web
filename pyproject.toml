@@ -1,0 +1,13 @@
+[project]
+name = "taxi-web"
+version = "0.1.0"
+description = "MLflow 에서 게이트를 통과한 택시 소요 시간 모델을 받아 예측해 주는 Django + django-ninja 서비스"
+requires-python = ">=3.14"
+dependencies = [
+    "django>=6.1,<7",
+    "django-ninja>=1.7.3,<2",
+    "gunicorn>=26.2",
+    "mlflow-skinny==3.18.0",
+    "pandas==3.1.2",
+    "scikit-learn==1.9.1",
+]
