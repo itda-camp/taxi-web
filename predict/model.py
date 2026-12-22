@@ -1,5 +1,6 @@
 """MLflow 에서 게이트를 통과한 가장 새 모델을 받아 두고, 그 모델로 소요 시간을 예측한다."""
 import csv
+import os
 import socket
 import threading
 from datetime import datetime, timezone
@@ -10,20 +11,21 @@ import mlflow
 import pandas as pd
 
 POD = socket.gethostname()
+MONTH = os.environ.get("MODEL_MONTH")  # 적으면 그달의 모델만 쓴다(예: 2020-02)
 FEATURES = ["trip_distance", "hour", "zone_avg"]  # train.py 의 X 와 같은 차례
 _lock = threading.Lock()
 _loaded = None
 
 
 def find_run():
-    """게이트를 통과하고 model.joblib 이 있는 run 가운데 달이 가장 새 것을 돌려준다. 없으면 None."""
+    """게이트를 통과하고 model.joblib 이 있는 run 가운데 달이 가장 새 것(MODEL_MONTH 가 있으면 그달 것)을 돌려준다. 없으면 None."""
     client = mlflow.MlflowClient()
     experiment = client.get_experiment_by_name("taxi")
     if experiment is None:
         return None
     runs = client.search_runs(
         [experiment.experiment_id],
-        filter_string="tags.gate = 'pass'",
+        filter_string="tags.gate = 'pass'" + (f" and params.month = '{MONTH}'" if MONTH else ""),
         order_by=["params.month DESC", "attributes.start_time DESC"],
         max_results=20,
     )

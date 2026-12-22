@@ -2,10 +2,12 @@
 import json
 import logging
 import time
+import uuid
 
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.renderers import JSONRenderer
+from prometheus_client import Counter, Histogram
 
 from . import model
 
@@ -19,6 +21,12 @@ class LineRenderer(JSONRenderer):
 
 api = NinjaAPI(title="taxi-web", description="MLflow 의 택시 소요 시간 모델로 예측한다", renderer=LineRenderer())
 log = logging.getLogger("predict")
+
+# Prometheus 가 /metrics 에서 읽어 가는 지표
+PREDICTIONS = Counter("taxi_predictions_total", "예측한 횟수", ["month"])  # month 는 답한 모델의 달
+SECONDS = Histogram("taxi_predict_seconds", "예측 한 번에 걸린 시간(초)")
+MINUTES = Histogram("taxi_predicted_minutes", "예측한 소요 시간(분)", buckets=[4, 6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 40, 60])
+DISTANCE = Histogram("taxi_trip_distance_miles", "요청에 담긴 거리(mile)", buckets=[0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 20, 50])
 
 
 def loaded_or_503():
@@ -51,7 +59,12 @@ def get_zones(request):
 def get_predict(request, zone: int, trip_distance: float, hour: int):
     """출발 zone 번호, 거리(mile), 출발 시각(0~23시)으로 소요 시간(분)을 예측하고, 입력과 답을 로그에 JSON 한 줄로 남긴다."""
     loaded = loaded_or_503()
-    minutes, zone_avg = model.predict(loaded, zone, trip_distance, hour)
-    answer = {"minutes": round(minutes, 1), "zone_avg": zone_avg and round(zone_avg, 1)} | info(loaded)
+    with SECONDS.time():
+        minutes, zone_avg = model.predict(loaded, zone, trip_distance, hour)
+    PREDICTIONS.labels(loaded["month"]).inc()
+    MINUTES.observe(minutes)
+    DISTANCE.observe(trip_distance)
+    # 나중에 실제 소요 시간이 오면 이 id 로 잇는다
+    answer = {"id": uuid.uuid4().hex[:12], "minutes": round(minutes, 1), "zone_avg": zone_avg and round(zone_avg, 1)} | info(loaded)
     log.info(json.dumps({"t": int(time.time()), "zone": zone, "trip_distance": trip_distance, "hour": hour} | answer))
     return answer
