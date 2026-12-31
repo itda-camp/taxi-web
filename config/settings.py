@@ -5,7 +5,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "taxi-web-lab-only")
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = ["*"]  # cluster 안의 Service 이름, port-forward, Load Balancer 주소로 모두 받는다
 INSTALLED_APPS = ["predict"]
-MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
+MIDDLEWARE = ["predict.middleware.count_requests", "django.middleware.common.CommonMiddleware"]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]

@@ -9,10 +9,12 @@ from pathlib import Path
 import joblib
 import mlflow
 import pandas as pd
+from opentelemetry import trace
 
 POD = socket.gethostname()
 MONTH = os.environ.get("MODEL_MONTH")  # 적으면 그달의 모델만 쓴다(예: 2020-02)
 FEATURES = ["trip_distance", "hour", "zone_avg"]  # train.py 의 X 와 같은 차례
+tracer = trace.get_tracer("predict")
 _lock = threading.Lock()
 _loaded = None
 
@@ -44,7 +46,9 @@ def load():
             if run is None:
                 return None
             path = mlflow.artifacts.download_artifacts(run_id=run.info.run_id, artifact_path="model.joblib")
-            _loaded = joblib.load(path) | {
+            with tracer.start_as_current_span("model.load"):
+                bundle = joblib.load(path)
+            _loaded = bundle | {
                 "run_id": run.info.run_id,
                 "month": run.data.params["month"],
                 "mae": run.data.metrics["mae"],

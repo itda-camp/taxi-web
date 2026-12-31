@@ -7,6 +7,7 @@ import uuid
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.renderers import JSONRenderer
+from opentelemetry import trace
 from prometheus_client import Counter, Histogram
 
 from . import model
@@ -21,6 +22,7 @@ class LineRenderer(JSONRenderer):
 
 api = NinjaAPI(title="taxi-web", description="MLflow 의 택시 소요 시간 모델로 예측한다", renderer=LineRenderer())
 log = logging.getLogger("predict")
+tracer = trace.get_tracer("predict")  # trace 를 켜지 않으면 아무 일도 하지 않는다
 
 # Prometheus 가 /metrics 에서 읽어 가는 지표
 PREDICTIONS = Counter("taxi_predictions_total", "예측한 횟수", ["month"])  # month 는 답한 모델의 달
@@ -59,7 +61,7 @@ def get_zones(request):
 def get_predict(request, zone: int, trip_distance: float, hour: int):
     """출발 zone 번호, 거리(mile), 출발 시각(0~23시)으로 소요 시간(분)을 예측하고, 입력과 답을 로그에 JSON 한 줄로 남긴다."""
     loaded = loaded_or_503()
-    with SECONDS.time():
+    with SECONDS.time(), tracer.start_as_current_span("model.predict"):
         minutes, zone_avg = model.predict(loaded, zone, trip_distance, hour)
     PREDICTIONS.labels(loaded["month"]).inc()
     MINUTES.observe(minutes)

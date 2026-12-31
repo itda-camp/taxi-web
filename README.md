@@ -10,6 +10,7 @@ Django 와 django-ninja 로 만들었고, 교안에서는 코드를 고치지 �
 - `model.joblib` 은 [aws-taxi-lab](https://github.com/itda-camp/aws-taxi-lab) 의 `train.py` 가 남긴 것이다. 모델과, zone 마다 가장 새 `zone_avg` 가 함께 들어 있다
 - 받아 둔 모델로 예측한다. 새 달을 학습한 뒤에는 서비스를 다시 띄워야 새 모델을 쓴다
 - 환경 변수 `MODEL_MONTH`(예: `2020-02`)를 적으면 그달의 모델만 쓴다
+- 환경 변수 `OTEL_EXPORTER_OTLP_ENDPOINT` 를 적으면 요청의 trace 를 그 주소로 보낸다. 적지 않으면 보내지 않는다
 
 | 주소 | 하는 일 |
 | --- | --- |
@@ -18,7 +19,7 @@ Django 와 django-ninja 로 만들었고, 교안에서는 코드를 고치지 �
 | `GET /api/model` | 이 Pod 가 쓰는 모델의 run, 달, mae |
 | `GET /api/zones` | 고를 수 있는 출발 zone 의 번호와 이름 |
 | `GET /healthz` | 모델을 받아 뒀으면 200, 아직이면 503 (readinessProbe 용) |
-| `GET /metrics` | Prometheus 가 읽어 갈 지표. 예측한 횟수, 걸린 시간, 예측한 소요 시간, 요청에 담긴 거리 |
+| `GET /metrics` | Prometheus 가 읽어 갈 지표. 답한 요청 수와 걸린 시간, 예측한 횟수, 걸린 시간, 예측한 소요 시간, 요청에 담긴 거리 |
 
 ## 빌드
 
